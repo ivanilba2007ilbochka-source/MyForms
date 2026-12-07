@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7fb">
+    <title>Голосування</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<main class="page-shell">
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="Голосування — на головну">
+            <span class="brand-mark" aria-hidden="true">Г</span>
+            <span>Голосування</span>
+        </a>
+        <div class="topbar-actions">
+            <span class="privacy-note"><span class="privacy-dot"></span> Без ID виборця</span>
+            <button id="open-create-form" class="add-button" type="button" aria-label="Створити номінацію" title="Створити номінацію">+</button>
+        </div>
+    </header>
+
+    <section id="create-panel" class="create-panel" aria-labelledby="create-title" hidden>
+        <div class="create-panel-heading">
+            <div>
+                <p class="eyebrow">НОВА НОМІНАЦІЯ</p>
+                <h2 id="create-title">Створити номінацію</h2>
+            </div>
+            <button id="close-create-form" class="close-button" type="button" aria-label="Закрити форму">×</button>
+        </div>
+
+        <form id="create-form">
+            <label class="field">
+                <span>Назва</span>
+                <input id="nomination-title" name="title" type="text" maxlength="120" required>
+            </label>
+
+            <label class="field">
+                <span>Опис</span>
+                <textarea id="nomination-description" name="description" rows="3" maxlength="500"></textarea>
+            </label>
+
+            <fieldset class="nominee-fieldset">
+                <legend>Номінанти</legend>
+                <div id="nominee-fields" class="nominee-fields"></div>
+                <button id="add-nominee" class="secondary-button" type="button">+ Додати номінанта</button>
+            </fieldset>
+
+            <div class="create-actions">
+                <button id="save-nomination" class="submit-button" type="submit">
+                    <span>Створити номінацію</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">ВАШ ГОЛОС МАЄ ЗНАЧЕННЯ</p>
+        <h1 id="page-title">Оберіть фаворитів</h1>
+        <p class="intro-copy">Оберіть по одному кандидату в кожній номінації. Ваш вибір буде враховано після надсилання.</p>
+        <div class="progress-row">
+            <span id="progress-label">Завантажуємо номінації…</span>
+            <span id="progress-count" class="progress-count"></span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <form id="ballot" hidden>
+        <div id="nomination-list" class="nomination-list"></div>
+        <div class="submit-panel">
+            <p>Ваші відповіді надсилаються разом.</p>
+            <button id="submit-button" class="submit-button" type="submit">
+                <span>Надіслати голоси</span>
+                <span aria-hidden="true">→</span>
+            </button>
+        </div>
+    </form>
+
+    <footer class="footer">Дякуємо, що долучилися до голосування.</footer>
+</main>
+</body>
+</html>
