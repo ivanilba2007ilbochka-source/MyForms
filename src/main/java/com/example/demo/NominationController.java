@@ -8,12 +8,14 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 
-@CrossOrigin(origins = "*")
 @RestController
 public class NominationController {
 
     @Autowired
     private NominationService nominationService;
+
+    @Autowired
+    private AuthService authService;
 
     @GetMapping("/api/nominations")
     public List<NominationRecord> getNominations(){
@@ -28,7 +30,7 @@ public class NominationController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("api/create")
+    @PostMapping("/api/create")
     public void createNomination (@RequestBody NominationRequest request){
         nominationService.createNomination(request);
     }
@@ -39,9 +41,5 @@ public class NominationController {
         nominationService.deleteNomination(id);
     }
 
-    @PostMapping("/api/login")
-    public VoterRecord login(@RequestBody LoginRequest request){
-        return nominationService.logIn(request);
-    }
 
 }

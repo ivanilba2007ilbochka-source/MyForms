@@ -17,9 +17,48 @@
         </a>
         <div class="topbar-actions">
             <span class="privacy-note"><span class="privacy-dot"></span> Без ID виборця</span>
-            <button id="open-create-form" class="add-button" type="button" aria-label="Створити номінацію" title="Створити номінацію">+</button>
+            <button id="open-create-form" class="add-button" type="button" aria-label="Створити номінацію" title="Створити номінацію" hidden>+</button>
         </div>
     </header>
+
+    <section class="auth-panel" aria-label="Обліковий запис">
+        <div id="anonymous-view">
+            <div class="auth-tabs" role="tablist" aria-label="Вхід або реєстрація">
+                <button id="show-login" class="auth-tab is-active" type="button" role="tab" aria-selected="true">Увійти</button>
+                <button id="show-register" class="auth-tab" type="button" role="tab" aria-selected="false">Реєстрація</button>
+            </div>
+            <form id="login-form" class="auth-form">
+                <label class="field">
+                    <span>Ім’я користувача</span>
+                    <input name="name" type="text" autocomplete="username" required>
+                </label>
+                <label class="field">
+                    <span>Пароль</span>
+                    <input name="password" type="password" autocomplete="current-password" required>
+                </label>
+                <button class="submit-button" type="submit"><span>Увійти</span></button>
+            </form>
+            <form id="register-form" class="auth-form" hidden>
+                <label class="field">
+                    <span>Ім’я користувача</span>
+                    <input name="name" type="text" autocomplete="username" required>
+                </label>
+                <label class="field">
+                    <span>Номер телефону</span>
+                    <input name="phoneNumber" type="tel" autocomplete="tel" required>
+                </label>
+                <label class="field">
+                    <span>Пароль</span>
+                    <input name="password" type="password" autocomplete="new-password" required>
+                </label>
+                <button class="submit-button" type="submit"><span>Створити обліковий запис</span></button>
+            </form>
+        </div>
+        <div id="signed-in-view" class="signed-in-view" hidden>
+            <p id="account-label" class="account-label"></p>
+            <button id="logout-button" class="secondary-button" type="button">Вийти</button>
+        </div>
+    </section>
 
     <section id="create-panel" class="create-panel" aria-labelledby="create-title" hidden>
         <div class="create-panel-heading">
@@ -73,7 +112,7 @@
     <form id="ballot" hidden>
         <div id="nomination-list" class="nomination-list"></div>
         <div class="submit-panel">
-            <p>Ваші відповіді надсилаються разом.</p>
+            <p id="vote-message">Щоб проголосувати, увійдіть у свій обліковий запис.</p>
             <button id="submit-button" class="submit-button" type="submit">
                 <span>Надіслати голоси</span>
                 <span aria-hidden="true">→</span>

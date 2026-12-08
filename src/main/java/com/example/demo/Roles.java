@@ -1,6 +1,6 @@
 package com.example.demo;
 
 public enum Roles {
-    Admin,
-    Voter
+    ROLE_VOTER,
+    ROLE_ADMIN
 }

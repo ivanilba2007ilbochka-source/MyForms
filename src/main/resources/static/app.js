@@ -12,8 +12,101 @@ const closeCreateForm = document.querySelector("#close-create-form");
 const addNomineeButton = document.querySelector("#add-nominee");
 const nomineeFields = document.querySelector("#nominee-fields");
 const saveNominationButton = document.querySelector("#save-nomination");
+const anonymousView = document.querySelector("#anonymous-view");
+const signedInView = document.querySelector("#signed-in-view");
+const accountLabel = document.querySelector("#account-label");
+const loginForm = document.querySelector("#login-form");
+const registerForm = document.querySelector("#register-form");
+const showLoginButton = document.querySelector("#show-login");
+const showRegisterButton = document.querySelector("#show-register");
+const logoutButton = document.querySelector("#logout-button");
+const voteMessage = document.querySelector("#vote-message");
 
 let nominations = [];
+let currentUser = null;
+let csrfToken = null;
+let csrfHeaderName = null;
+let voteSubmitted = false;
+
+async function refreshCsrfToken() {
+    const response = await fetch("/api/csrf", {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+    });
+    if (!response.ok) {
+        throw new Error(`Не вдалося отримати CSRF-токен (HTTP ${response.status}).`);
+    }
+
+    const token = await response.json();
+    csrfToken = token.token;
+    csrfHeaderName = token.headerName;
+}
+
+async function apiRequest(url, options = {}) {
+    const method = (options.method ?? "GET").toUpperCase();
+    const headers = new Headers(options.headers ?? {});
+    headers.set("Accept", "application/json");
+
+    if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
+        if (!csrfToken || !csrfHeaderName) {
+            await refreshCsrfToken();
+        }
+        headers.set(csrfHeaderName, csrfToken);
+    }
+
+    return fetch(url, {
+        ...options,
+        method,
+        headers,
+        credentials: "same-origin"
+    });
+}
+
+async function responseError(response, fallback) {
+    let detail = "";
+    try {
+        const body = await response.json();
+        detail = body.detail || body.message || "";
+    } catch {
+        detail = "";
+    }
+    return new Error(detail || `${fallback} (HTTP ${response.status}).`);
+}
+
+function isAdmin() {
+    return currentUser?.role === "ROLE_ADMIN";
+}
+
+function updateAuthUI() {
+    const authenticated = currentUser !== null;
+    anonymousView.hidden = authenticated;
+    signedInView.hidden = !authenticated;
+    openCreateForm.hidden = !isAdmin();
+
+    if (authenticated) {
+        const roleLabel = isAdmin() ? "Адміністратор" : "Виборець";
+        accountLabel.textContent = `${currentUser.name} · ${roleLabel}`;
+    }
+
+    const voteInputs = ballot.querySelectorAll('input[type="radio"]');
+    voteInputs.forEach((input) => {
+        input.disabled = !authenticated || voteSubmitted;
+    });
+    submitButton.disabled = !authenticated || voteSubmitted;
+    voteMessage.textContent = authenticated
+        ? "Ваші відповіді надсилаються разом."
+        : "Щоб проголосувати, увійдіть у свій обліковий запис.";
+}
+
+function setAuthMode(mode) {
+    const isLogin = mode === "login";
+    loginForm.hidden = !isLogin;
+    registerForm.hidden = isLogin;
+    showLoginButton.classList.toggle("is-active", isLogin);
+    showRegisterButton.classList.toggle("is-active", !isLogin);
+    showLoginButton.setAttribute("aria-selected", String(isLogin));
+    showRegisterButton.setAttribute("aria-selected", String(!isLogin));
+}
 
 function showStatus(message, kind = "") {
     statusMessage.textContent = message;
@@ -57,13 +150,15 @@ function createNominationCard(nomination, index) {
     }
     heading.append(number, headingText);
 
-    const deleteButton = document.createElement("button");
-    deleteButton.className = "delete-button";
-    deleteButton.type = "button";
-    deleteButton.textContent = "Видалити";
-    deleteButton.setAttribute("aria-label", `Видалити номінацію ${nomination.title}`);
-    deleteButton.addEventListener("click", () => deleteNomination(nomination));
-    heading.append(deleteButton);
+    if (isAdmin()) {
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.type = "button";
+        deleteButton.textContent = "Видалити";
+        deleteButton.setAttribute("aria-label", `Видалити номінацію ${nomination.title}`);
+        deleteButton.addEventListener("click", () => deleteNomination(nomination));
+        heading.append(deleteButton);
+    }
 
     const options = document.createElement("div");
     options.className = "options";
@@ -79,6 +174,7 @@ function createNominationCard(nomination, index) {
         input.name = `nomination-${nomination.id}`;
         input.value = nominee.id;
         input.required = true;
+        input.disabled = currentUser === null || voteSubmitted;
         input.addEventListener("change", updateProgress);
 
         const name = document.createElement("span");
@@ -98,11 +194,11 @@ async function deleteNomination(nomination) {
     }
 
     try {
-        const response = await fetch(`/api/nominations/${nomination.id}`, {
+        const response = await apiRequest(`/api/nominations/${nomination.id}`, {
             method: "DELETE"
         });
         if (!response.ok) {
-            throw new Error(`Не вдалося видалити номінацію (HTTP ${response.status}).`);
+            throw await responseError(response, "Не вдалося видалити номінацію");
         }
         showStatus(`Номінацію "${nomination.title}" видалено.`, "success");
         await loadNominations();
@@ -113,11 +209,11 @@ async function deleteNomination(nomination) {
 
 async function loadNominations() {
     try {
-        const response = await fetch("/api/nominations", {
+        const response = await apiRequest("/api/nominations", {
             headers: { Accept: "application/json" }
         });
         if (!response.ok) {
-            throw new Error(`Не вдалося завантажити номінації (HTTP ${response.status}).`);
+            throw await responseError(response, "Не вдалося завантажити номінації");
         }
 
         nominations = await response.json();
@@ -130,6 +226,7 @@ async function loadNominations() {
         );
         ballot.hidden = false;
         updateProgress();
+        updateAuthUI();
         showStatus("");
     } catch (error) {
         showStatus(`${error.message} Перевірте, що сервер запущений і в базі є номінації.`, "error");
@@ -153,30 +250,21 @@ ballot.addEventListener("submit", async (event) => {
     showStatus("");
 
     try {
-        const response = await fetch("/api/votes", {
+        const response = await apiRequest("/api/votes", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                Accept: "application/json"
             },
             body: JSON.stringify({ votes })
         });
 
         if (!response.ok) {
-            let detail = "";
-            try {
-                const body = await response.json();
-                detail = body.detail || body.message || "";
-            } catch {
-                detail = "";
-            }
-            throw new Error(detail || `Сервер відхилив голоси (HTTP ${response.status}).`);
+            throw await responseError(response, "Сервер відхилив голоси");
         }
 
+        voteSubmitted = true;
         showStatus("Дякуємо! Ваші голоси прийнято.", "success");
-        ballot.querySelectorAll("input").forEach((input) => {
-            input.disabled = true;
-        });
+        updateAuthUI();
         submitButton.querySelector("span").textContent = "Голоси надіслано";
     } catch (error) {
         showStatus(`${error.message} Оновіть сторінку та спробуйте ще раз.`, "error");
@@ -229,6 +317,102 @@ openCreateForm.addEventListener("click", openCreatePanel);
 closeCreateForm.addEventListener("click", closeCreatePanel);
 addNomineeButton.addEventListener("click", () => addNomineeField());
 
+showLoginButton.addEventListener("click", () => setAuthMode("login"));
+showRegisterButton.addEventListener("click", () => setAuthMode("register"));
+
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!loginForm.reportValidity()) {
+        return;
+    }
+
+    const formData = new FormData(loginForm);
+    const submit = loginForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+
+    try {
+        const response = await apiRequest("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: formData.get("name"),
+                password: formData.get("password")
+            })
+        });
+        if (!response.ok) {
+            throw await responseError(response, "Не вдалося увійти");
+        }
+
+        currentUser = await response.json();
+        loginForm.reset();
+        await refreshCsrfToken();
+        updateAuthUI();
+        await loadNominations();
+        showStatus(`Вітаємо, ${currentUser.name}!`, "success");
+    } catch (error) {
+        showStatus(error.message, "error");
+    } finally {
+        submit.disabled = false;
+    }
+});
+
+registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!registerForm.reportValidity()) {
+        return;
+    }
+
+    const formData = new FormData(registerForm);
+    const submit = registerForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+
+    try {
+        const response = await apiRequest("/api/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: formData.get("name"),
+                phoneNumber: formData.get("phoneNumber"),
+                password: formData.get("password")
+            })
+        });
+        if (!response.ok) {
+            throw await responseError(response, "Не вдалося зареєструватися");
+        }
+
+        const registeredUser = await response.json();
+        registerForm.reset();
+        setAuthMode("login");
+        loginForm.elements.name.value = registeredUser.name;
+        showStatus("Обліковий запис створено. Тепер увійдіть.", "success");
+    } catch (error) {
+        showStatus(error.message, "error");
+    } finally {
+        submit.disabled = false;
+    }
+});
+
+logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+    try {
+        const response = await apiRequest("/api/logout", { method: "POST" });
+        if (!response.ok) {
+            throw await responseError(response, "Не вдалося вийти");
+        }
+
+        currentUser = null;
+        voteSubmitted = false;
+        await refreshCsrfToken();
+        updateAuthUI();
+        await loadNominations();
+        showStatus("Ви вийшли з облікового запису.", "success");
+    } catch (error) {
+        showStatus(error.message, "error");
+    } finally {
+        logoutButton.disabled = false;
+    }
+});
+
 createForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -251,11 +435,10 @@ createForm.addEventListener("submit", async (event) => {
     saveNominationButton.querySelector("span").textContent = "Створюємо…";
 
     try {
-        const response = await fetch("/api/create", {
+        const response = await apiRequest("/api/create", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json"
+                "Content-Type": "application/json"
             },
             body: JSON.stringify({
                 title,
@@ -265,14 +448,7 @@ createForm.addEventListener("submit", async (event) => {
         });
 
         if (!response.ok) {
-            let detail = "";
-            try {
-                const body = await response.json();
-                detail = body.detail || body.message || "";
-            } catch {
-                detail = "";
-            }
-            throw new Error(detail || `Не вдалося створити номінацію (HTTP ${response.status}).`);
+            throw await responseError(response, "Не вдалося створити номінацію");
         }
 
         createForm.reset();
@@ -290,4 +466,21 @@ createForm.addEventListener("submit", async (event) => {
 });
 
 addNomineeField();
+updateAuthUI();
 loadNominations();
+
+(async function initializeAuthentication() {
+    try {
+        await refreshCsrfToken();
+        const response = await apiRequest("/api/me");
+        if (response.ok) {
+            currentUser = await response.json();
+            updateAuthUI();
+            await loadNominations();
+        } else if (response.status !== 401 && response.status !== 403) {
+            throw await responseError(response, "Не вдалося перевірити обліковий запис");
+        }
+    } catch (error) {
+        showStatus(error.message, "error");
+    }
+})();

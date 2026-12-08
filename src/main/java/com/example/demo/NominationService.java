@@ -47,19 +47,6 @@ public class NominationService {
         return records;
     }
 
-    public VoterRecord logIn(LoginRequest request){
-
-        Voter voter = voterRepository.findByName(request.name())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We didnt find"));
-
-        if (request.password() == null || !request.password().equals(voter.getPassword())){
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong password or login");
-        }
-
-        return new VoterRecord(voter.getId(), voter.getName(), voter.getPhoneNumber(), voter.getRole().toString());
-
-    }
-
     @Transactional
     public void countVotes (VoteRequestList votes){
 

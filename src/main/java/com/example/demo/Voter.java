@@ -7,7 +7,8 @@ import jakarta.persistence.*;
 public class Voter {
 
     @Id
-    private Long Id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(name = "name")
     private String name;
@@ -20,9 +21,9 @@ public class Voter {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
-    private Roles role = Roles.Voter;
+    private Roles role = Roles.ROLE_VOTER;
 
-    public Long getId() {return this.Id;}
+    public Long getId() {return this.id;}
 
     public String getName() {return this.name;}
     public void setName(String name) {this.name = name;}
