@@ -10,18 +10,24 @@ public class Voter {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name")
+    @Column(name = "name", nullable = false)
     private String name;
 
     @Column(name = "phone_number")
     private String phoneNumber;
 
-    @Column(name = "passwords")
+    @Column(name = "passwords", nullable = false)
     private String password;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private Roles role = Roles.ROLE_VOTER;
+
+    @Column(name = "isvoted", nullable = false, columnDefinition = "boolean default false")
+    private boolean isVoted;
+
+    public boolean getIsVoted() {return this.isVoted;}
+    public void setIsVoted(boolean isVoted) {this.isVoted = isVoted;}
 
     public Long getId() {return this.id;}
 

@@ -24,8 +24,10 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/app.js", "/styles.css", "/favicon.ico").permitAll()
+                        .requestMatchers("/statistics.html", "/statistics.js").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/login", "/api/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/nominations").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/statistics").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/create").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/nominations/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/votes").authenticated()

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7fb">
+    <title>Статистика голосування</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/statistics.js" defer></script>
+</head>
+<body>
+<main class="page-shell">
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="Голосування — на головну">
+            <span class="brand-mark" aria-hidden="true">Г</span>
+            <span>Голосування</span>
+        </a>
+        <nav class="topbar-actions" aria-label="Головна навігація">
+            <a class="nav-link" href="/">До голосування</a>
+        </nav>
+    </header>
+
+    <section class="intro statistics-intro" aria-labelledby="page-title">
+        <p class="eyebrow">РЕЗУЛЬТАТИ ГОЛОСУВАННЯ</p>
+        <h1 id="page-title">Статистика номінацій</h1>
+        <p class="intro-copy">Частка голосів кожного номінанта в межах своєї номінації.</p>
+    </section>
+
+    <div id="statistics-status" class="status" role="status" aria-live="polite">Завантажуємо статистику…</div>
+    <div id="statistics-list" class="statistics-list"></div>
+
+    <footer class="footer">Результати оновлюються після надсилання голосів.</footer>
+</main>
+</body>
+</html>

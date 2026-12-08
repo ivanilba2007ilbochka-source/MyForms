@@ -47,6 +47,18 @@ input {
     gap: 14px;
 }
 
+.nav-link {
+    color: var(--purple);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.nav-link:hover {
+    color: var(--purple-dark);
+    text-decoration: underline;
+}
+
 .auth-panel {
     display: flex;
     justify-content: flex-end;
@@ -451,6 +463,80 @@ h1 {
     color: var(--muted);
     font-size: 12px;
     line-height: 1.5;
+}
+
+.statistics-intro {
+    padding-bottom: 24px;
+}
+
+.statistics-list {
+    display: grid;
+    gap: 14px;
+}
+
+.statistics-card .card-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 4px 14px;
+}
+
+.statistics-card .nomination-title {
+    margin-bottom: 0;
+}
+
+.statistics-total {
+    margin: 1px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.statistics-description {
+    grid-column: 1 / -1;
+}
+
+.statistics-nominees {
+    display: grid;
+    gap: 15px;
+}
+
+.statistics-nominee {
+    display: grid;
+    gap: 7px;
+}
+
+.statistics-nominee-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: #49495d;
+    font-size: 12px;
+}
+
+.statistics-nominee-name {
+    overflow-wrap: anywhere;
+}
+
+.statistics-percentage {
+    flex: 0 0 auto;
+    color: var(--purple);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.statistics-track {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #e8e6f1;
+}
+
+.statistics-bar {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #7559e6, #a18bef);
+    transition: width .25s ease;
 }
 
 .options {

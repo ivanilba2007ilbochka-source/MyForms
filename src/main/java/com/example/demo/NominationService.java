@@ -37,7 +37,7 @@ public class NominationService {
                     nomination.getDescription(),
                     nomination.getVotes(),
                     nomination.getNominees().stream().map(
-                            nominee -> new NomineeRecord(nominee.getId(), nominee.getName()))
+                            nominee -> new NomineeRecord(nominee.getId(), nominee.getName(), nominee.getNominationPercentage()))
                                     .toList()
             );
 
@@ -48,11 +48,53 @@ public class NominationService {
     }
 
     @Transactional
-    public void countVotes (VoteRequestList votes){
+    public List<VotingNominationRecord> getVotingNominationRecords(){
+        List<Nomination> nominations = nominationRepository.findAllByOrderByIdAsc();
+
+        if (nominations.isEmpty()){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "We couldnt manage to find nominations");
+        }
+
+        return nominations.stream()
+                .map(nomination -> new VotingNominationRecord(
+                        nomination.getId(),
+                        nomination.getTitle(),
+                        nomination.getDescription(),
+                        nomination.getNominees().stream()
+                                .map(nominee -> new VotingNomineeRecord(nominee.getId(), nominee.getName()))
+                                .toList()
+                ))
+                .toList();
+    }
+
+    @Transactional
+    public void countVotes (VoteRequestList votes, String username){
+
+        Voter voter = voterRepository.findByNameForUpdate(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Didnt find voter by this name"));
+        if (voter.getIsVoted()){
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You allready voted!");
+        }
+
+        if (votes == null || votes.votes() == null || votes.votes().isEmpty()){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one vote is required");
+        }
 
         List<VoteRequest> requestVotes = votes.votes();
+        List<Nomination> nominations = nominationRepository.findAllByOrderByIdAsc();
+        if (requestVotes.size() != nominations.size()){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vote for every nomination exactly once");
+        }
 
+        List<Nominee> selectedNominees = new ArrayList<>();
+        List<Long> nominationIds = new ArrayList<>();
         for (VoteRequest requestVote : requestVotes){
+            if (requestVote == null || requestVote.nominationId() == null || requestVote.nomineeId() == null
+                    || nominationIds.contains(requestVote.nominationId())){
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or duplicate nomination vote");
+            }
+
             Nomination nomination = nominationRepository.findById(requestVote.nominationId())
                     .orElseThrow(() ->  new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "We couldnt manage to find nomination by this ID"
@@ -64,11 +106,15 @@ public class NominationService {
                             HttpStatus.BAD_REQUEST, "Nominee does not belong to this nomination"
                     ));
 
+            nominationIds.add(requestVote.nominationId());
+            selectedNominees.add(nominee);
+        }
+
+        for (Nominee nominee : selectedNominees){
             nominee.setCount(nominee.getCount() + 1);
-
-
         }
         percentageCount();
+        voter.setIsVoted(true);
     }
 
     @Transactional

@@ -2,6 +2,7 @@ package com.example.demo;
 
 public record NomineeRecord(
         Long id,
-        String name
+        String name,
+        double percentage
 ) {
 }

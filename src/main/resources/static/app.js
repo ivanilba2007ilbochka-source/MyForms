@@ -21,6 +21,7 @@ const showLoginButton = document.querySelector("#show-login");
 const showRegisterButton = document.querySelector("#show-register");
 const logoutButton = document.querySelector("#logout-button");
 const voteMessage = document.querySelector("#vote-message");
+const statisticsLink = document.querySelector("#statistics-link");
 
 let nominations = [];
 let currentUser = null;
@@ -79,9 +80,11 @@ function isAdmin() {
 
 function updateAuthUI() {
     const authenticated = currentUser !== null;
+    const alreadyVoted = currentUser?.voted === true || voteSubmitted;
     anonymousView.hidden = authenticated;
     signedInView.hidden = !authenticated;
     openCreateForm.hidden = !isAdmin();
+    statisticsLink.hidden = !isAdmin();
 
     if (authenticated) {
         const roleLabel = isAdmin() ? "Адміністратор" : "Виборець";
@@ -90,12 +93,17 @@ function updateAuthUI() {
 
     const voteInputs = ballot.querySelectorAll('input[type="radio"]');
     voteInputs.forEach((input) => {
-        input.disabled = !authenticated || voteSubmitted;
+        input.disabled = !authenticated || alreadyVoted;
     });
-    submitButton.disabled = !authenticated || voteSubmitted;
-    voteMessage.textContent = authenticated
-        ? "Ваші відповіді надсилаються разом."
-        : "Щоб проголосувати, увійдіть у свій обліковий запис.";
+    submitButton.disabled = !authenticated || alreadyVoted;
+    submitButton.querySelector("span").textContent = alreadyVoted
+        ? "Голоси надіслано"
+        : "Надіслати голоси";
+    voteMessage.textContent = !authenticated
+        ? "Щоб проголосувати, увійдіть у свій обліковий запис."
+        : alreadyVoted
+            ? "Ви вже проголосували. Дякуємо за участь!"
+            : "Ваші відповіді надсилаються разом.";
 }
 
 function setAuthMode(mode) {
@@ -263,6 +271,7 @@ ballot.addEventListener("submit", async (event) => {
         }
 
         voteSubmitted = true;
+        currentUser = { ...currentUser, voted: true };
         showStatus("Дякуємо! Ваші голоси прийнято.", "success");
         updateAuthUI();
         submitButton.querySelector("span").textContent = "Голоси надіслано";

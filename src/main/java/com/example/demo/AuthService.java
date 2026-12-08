@@ -68,7 +68,8 @@ public class AuthService {
                 voter.getId(),
                 voter.getName(),
                 voter.getPhoneNumber(),
-                voter.getRole().toString()
+                voter.getRole().toString(),
+                voter.getIsVoted()
         );
 
     }
@@ -89,7 +90,8 @@ public class AuthService {
                 voter.getId(),
                 voter.getName(),
                 voter.getPhoneNumber(),
-                voter.getRole().toString()
+                voter.getRole().toString(),
+                voter.getIsVoted()
         );
     }
 
@@ -117,7 +119,8 @@ public class AuthService {
                 voter.getId(),
                 voter.getName(),
                 voter.getPhoneNumber(),
-                voter.getRole().toString()
+                voter.getRole().toString(),
+                voter.getIsVoted()
         );
 
     }
